@@ -1,0 +1,128 @@
+version: "3.8"
+
+services:
+  # --- Ollama: lokale LLM runtime ---
+  ollama:
+    image: ollama/ollama:latest
+    container_name: eddy-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+
+  # --- Home Assistant ---
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: eddy-homeassistant
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ha_config:/config
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - TZ=Europe/Amsterdam
+    privileged: true
+
+  # --- Piper TTS ---
+  piper:
+    image: rhasspy/wyoming-piper:latest
+    container_name: eddy-piper
+    restart: unless-stopped
+    ports:
+      - "10200:10200"
+    volumes:
+      - piper_data:/data
+      - ./config/piper:/config
+    command: >
+      --voice ${PIPER_VOICE:-nl_NL-mls-medium}
+      --speaker ${PIPER_SPEAKER_ID:-0}
+      --length-scale 1.0
+      --noise-scale 0.667
+      --noise-w 0.8
+
+  # --- Faster-Whisper STT ---
+  whisper:
+    image: lscr.io/linuxserver/faster-whisper:latest
+    container_name: eddy-whisper
+    restart: unless-stopped
+    ports:
+      - "10300:10300"
+    volumes:
+      - whisper_data:/data
+      - ./config/whisper:/config
+    environment:
+      - WHISPER_MODEL=base
+      - WHISPER_LANGUAGE=nl
+
+  # --- OpenClaw Gateway ---
+  openclaw:
+    image: openclaw/openclaw:latest
+    container_name: eddy-openclaw
+    restart: unless-stopped
+    ports:
+      - "${OPENCLAW_PORT:-8100}:8100"
+    volumes:
+      - ./openclaw:/app/config
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-mistral}
+    depends_on:
+      - ollama
+
+  # --- EDDY Core API (FastAPI) ---
+  eddy-core:
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+    container_name: eddy-core
+    restart: unless-stopped
+    ports:
+      - "${EDDY_API_PORT:-8000}:8000"
+    volumes:
+      - ./core:/app/core
+      - ./config:/app/config
+      - eddy_data:/data
+    env_file:
+      - .env
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - HA_URL=${HA_URL:-http://localhost:8123}
+      - EDDY_DB_PATH=/data/eddy.db
+    depends_on:
+      - ollama
+      - piper
+      - whisper
+
+  # --- EDDY UI (React: face + portaal) ---
+  eddy-ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    container_name: eddy-ui
+    restart: unless-stopped
+    ports:
+      - "${EDDY_UI_PORT:-3000}:3000"
+    volumes:
+      - ./ui/src:/app/src
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:${EDDY_API_PORT:-8000}
+      - NEXT_PUBLIC_WS_URL=ws://localhost:${EDDY_API_PORT:-8000}/ws
+    depends_on:
+      - eddy-core
+
+volumes:
+  ollama_data:
+  ha_config:
+  piper_data:
+  whisper_data:
+  eddy_data:

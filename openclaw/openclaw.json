@@ -1,0 +1,58 @@
+{
+  "name": "eddy",
+  "version": "1.0.0",
+  "description": "EDDY — Lokale AI smarthome assistent (agentic laag)",
+
+  "model": {
+    "provider": "ollama",
+    "name": "${OLLAMA_MODEL:-mistral}",
+    "host": "${OLLAMA_HOST:-http://localhost:11434}",
+    "options": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "num_ctx": 4096
+    }
+  },
+
+  "gateway": {
+    "host": "0.0.0.0",
+    "port": 18789
+  },
+
+  "soul": "./SOUL.md",
+  "agents": "./AGENTS.md",
+
+  "skills": [
+    {
+      "name": "homeassistant",
+      "path": "./skills/homeassistant",
+      "description": "Smarthome bediening via EDDY Core API"
+    },
+    {
+      "name": "email",
+      "path": "./skills/email",
+      "description": "E-mail lezen, sturen en beheren"
+    },
+    {
+      "name": "calendar",
+      "path": "./skills/calendar",
+      "description": "Agenda raadplegen en events beheren"
+    },
+    {
+      "name": "web",
+      "path": "./skills/web",
+      "description": "Web search en informatievragen"
+    }
+  ],
+
+  "eddy_core_api": "${EDDY_API_URL:-http://localhost:8000}",
+
+  "security": {
+    "require_confirmation": [
+      "shell_command",
+      "file_delete",
+      "email_send_new_recipient",
+      "calendar_delete"
+    ]
+  }
+}

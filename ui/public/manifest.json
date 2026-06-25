@@ -1,0 +1,24 @@
+{
+  "name": "EDDY — AI Smarthome Assistent",
+  "short_name": "EDDY",
+  "description": "Lokale AI smarthome assistent met sarcastische persoonlijkheid",
+  "start_url": "/face",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050508",
+  "theme_color": "#0a0a0f",
+  "icons": [
+    {
+      "src": "/icons/eddy-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/eddy-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
